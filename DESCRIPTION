@@ -24,3 +24,5 @@ Suggests:
     rmarkdown,
     coda
 VignetteBuilder: knitr
+URL: https://github.com/dmphillippo/nmathresh
+BugReports: https://github.com/dmphillippo/nmathresh/issues
