@@ -494,6 +494,12 @@ get.int <- function(x, kstar, trt.code, contrs, mcid = FALSE,
 
   # Using standard decision rule
   if (mcid == FALSE) {
+
+    swap <- function(kstar, contr) {
+      contr <- unlist(contr)
+      sort(c(setdiff(kstar, contr), setdiff(contr, kstar)))
+    }
+
     # If both thresholds are infinite
     if (all(is.infinite(x))) {
       hi <- Inf
@@ -504,9 +510,7 @@ get.int <- function(x, kstar, trt.code, contrs, mcid = FALSE,
     } else if (all(x[!is.infinite(x)] > 0)) {
       hi <- min(x[!is.infinite(x)])
       i.hi <- which(x == hi)
-      hi.newkstar <- trt.code[sort(replace(kstar,
-                                           kstar == contrs[i.hi, contrs[i.hi, ] %in% kstar],
-                                           contrs[i.hi, !contrs[i.hi, ] %in% kstar]))]
+      hi.newkstar <- trt.code[swap(kstar, contrs[i.hi, ])]
       lo <- -Inf
       lo.newkstar <- NA_character_
 
@@ -516,22 +520,16 @@ get.int <- function(x, kstar, trt.code, contrs, mcid = FALSE,
       hi.newkstar <- NA_character_
       lo <- max(x[!is.infinite(x)])
       i.lo <- which(x == lo)
-      lo.newkstar <- trt.code[sort(replace(kstar,
-                                           kstar == contrs[i.lo, contrs[i.lo, ] %in% kstar],
-                                           contrs[i.lo, !contrs[i.lo, ] %in% kstar]))]
+      lo.newkstar <- trt.code[swap(kstar, contrs[i.lo, ])]
 
     # If neither threshold is infinite
     } else {
       hi <- min(x[x > 0 & !is.infinite(x)])
       i.hi <- which(x == hi)
-      hi.newkstar <- trt.code[sort(replace(kstar,
-                                           kstar == contrs[i.hi, contrs[i.hi, ] %in% kstar],
-                                           contrs[i.hi, !contrs[i.hi, ] %in% kstar]))]
+      hi.newkstar <- trt.code[swap(kstar, contrs[i.hi, ])]
       lo <- max(x[x < 0 & !is.infinite(x)])
       i.lo <- which(x == lo)
-      lo.newkstar <- trt.code[sort(replace(kstar,
-                                           kstar == contrs[i.lo, contrs[i.lo, ] %in% kstar],
-                                           contrs[i.lo, !contrs[i.lo, ] %in% kstar]))]
+      lo.newkstar <- trt.code[swap(kstar, contrs[i.lo, ])]
     }
   } else if (mcid == TRUE) {
     # Using MCID decision rule
