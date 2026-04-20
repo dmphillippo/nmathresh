@@ -28,11 +28,11 @@ notationally) and \code{d[i]} indexing used by R.
 }
 \section{Functions}{
 \itemize{
-\item \code{d_ab2i}: Convert \code{d[i]} type indices to \eqn{d_{ab}} type indices.
+\item \code{d_ab2i()}: Convert \code{d[i]} type indices to \eqn{d_{ab}} type indices.
 
-\item \code{d_i2ab}: Convert \eqn{d_{ab}} type indices to \code{d[i]} type indices.
+\item \code{d_i2ab()}: Convert \eqn{d_{ab}} type indices to \code{d[i]} type indices.
+
 }}
-
 \note{
 By convention, \eqn{1 \le a < b \le K}. If this is not the case, an
   error will be thrown. For a given number of treatments \eqn{K}, the total

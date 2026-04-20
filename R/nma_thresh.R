@@ -36,6 +36,9 @@
 #'   MCID (see details). Otherwise \code{'change'}, use the maximum efficacy
 #'   rule, but only consider changing the decision when the alternative
 #'   treatment becomes more effective than the base case by \code{mcid} or more.
+#' @param best.n Derive thresholds for a decision to take the best \eqn{n}
+#'   treatments. Defaults to 1, thresholds for the single best treatment. Cannot
+#'   be used with \code{trt.rank} or \code{mcid}.
 #'
 #' @details This function provides bias-adjustment threshold analysis for both
 #'   fixed and random effects NMA models, as described by Phillippo \emph{et
@@ -97,6 +100,9 @@
 #'   thresholds are found for when a new treatment is better than the base-case
 #'   optimal by at least \code{mcid}.
 #'
+#'   When \code{best.n} is greater than 1, the decision rule is to recommend the
+#'   top \eqn{n} treatments.
+#'
 #' @return An object of class \code{thresh}.
 #' @seealso \code{\link{recon_vcov}}, \code{\link{thresh_forest}},
 #'   \code{\link{thresh-class}}.
@@ -138,7 +144,8 @@ nma_thresh <- function(mean.dk, lhood, post,
                        X=NULL,
                        mu.design=NULL, delta.design=NULL,
                        opt.max=TRUE, trt.rank=1, trt.code=NULL, trt.sub=NULL,
-                       mcid=0, mcid.type='decision') {
+                       mcid=0, mcid.type='decision',
+                       best.n=1) {
 
 
 ## Basic parameter checks --------------------------------------------------
@@ -214,6 +221,13 @@ nma_thresh <- function(mean.dk, lhood, post,
     stop("trt.rank should be between 1 and K (number of trts).")
   }
 
+  # Best n
+  if (length(best.n) > 1 | best.n != round(best.n)) {
+    stop("best.n should be a single integer.")
+  } else if (best.n < 1 | best.n > (K - 1)) {
+    stop("best.n should be between 1 and K-1 (number of trts minus 1).")
+  }
+
   # Note about recoded treatments
   if (is.null(trt.code)) {
     trt.code <- 1:K
@@ -253,6 +267,11 @@ nma_thresh <- function(mean.dk, lhood, post,
   # Can't use mcid decision rule and treatment ranks
   if (mcid > 0 & mcid.type == 'decision' & trt.rank > 1) {
     stop("Can't use mcid decision rule and trt.rank at the same time.")
+  }
+
+  if (best.n > 1) {
+    if (trt.rank > 1) stop("Can't use best.n and trt.rank at the same time.")
+    if (mcid > 0) stop("Can't use best.n and mcid at the same time.")
   }
 
 
@@ -339,12 +358,16 @@ nma_thresh <- function(mean.dk, lhood, post,
   if (opt.max) {
     if (mcid > 0 & mcid.type == 'decision') {
       kstar <- which(mean.dk.subNA >= mcid & max(mean.dk.subNA, na.rm = TRUE) - mean.dk.subNA <= mcid)
+    } else if (best.n > 1) {
+      kstar <- order(mean.dk.subNA, decreasing = TRUE)[1:best.n]
     } else {
       kstar <- order(mean.dk.subNA, decreasing = TRUE)[trt.rank]
     }
   } else if (!opt.max) {
     if (mcid > 0 & mcid.type == 'decision') {
       kstar <- which(mean.dk.subNA <= -mcid & min(mean.dk.subNA, na.rm = TRUE) - mean.dk.subNA >= -mcid)
+    } else if (best.n > 1) {
+      kstar <- order(mean.dk.subNA, decreasing = FALSE)[1:best.n]
     } else {
       kstar <- order(mean.dk.subNA, decreasing = FALSE)[trt.rank]
     }
@@ -352,6 +375,8 @@ nma_thresh <- function(mean.dk, lhood, post,
 
   if (mcid > 0 & mcid.type == 'decision') {
     message("Current optimal treatment set is k* = ", paste(trt.code[kstar], collapse = ", "), ".")
+  } else if (best.n > 1) {
+    message("Current best ", best.n, " treatments are k* = ", paste(trt.code[kstar], collapse = ", "), ".")
   } else if (trt.rank == 1) {
     message("Current optimal treatment is k* = ", trt.code[kstar], ".")
   } else {
@@ -468,7 +493,7 @@ get.int <- function(x, kstar, trt.code, contrs, mcid = FALSE,
   }
 
   # Using standard decision rule
-  if (mcid == FALSE & length(kstar) == 1) {
+  if (mcid == FALSE) {
     # If both thresholds are infinite
     if (all(is.infinite(x))) {
       hi <- Inf
@@ -479,7 +504,9 @@ get.int <- function(x, kstar, trt.code, contrs, mcid = FALSE,
     } else if (all(x[!is.infinite(x)] > 0)) {
       hi <- min(x[!is.infinite(x)])
       i.hi <- which(x == hi)
-      hi.newkstar <- trt.code[contrs[i.hi, contrs[i.hi, ] != kstar]]
+      hi.newkstar <- trt.code[sort(replace(kstar,
+                                           kstar == contrs[i.hi, contrs[i.hi, ] %in% kstar],
+                                           contrs[i.hi, !contrs[i.hi, ] %in% kstar]))]
       lo <- -Inf
       lo.newkstar <- NA_character_
 
@@ -489,16 +516,22 @@ get.int <- function(x, kstar, trt.code, contrs, mcid = FALSE,
       hi.newkstar <- NA_character_
       lo <- max(x[!is.infinite(x)])
       i.lo <- which(x == lo)
-      lo.newkstar <- trt.code[contrs[i.lo, contrs[i.lo, ] != kstar]]
+      lo.newkstar <- trt.code[sort(replace(kstar,
+                                           kstar == contrs[i.lo, contrs[i.lo, ] %in% kstar],
+                                           contrs[i.lo, !contrs[i.lo, ] %in% kstar]))]
 
     # If neither threshold is infinite
     } else {
       hi <- min(x[x > 0 & !is.infinite(x)])
       i.hi <- which(x == hi)
-      hi.newkstar <- trt.code[contrs[i.hi, contrs[i.hi, ] != kstar]]
+      hi.newkstar <- trt.code[sort(replace(kstar,
+                                           kstar == contrs[i.hi, contrs[i.hi, ] %in% kstar],
+                                           contrs[i.hi, !contrs[i.hi, ] %in% kstar]))]
       lo <- max(x[x < 0 & !is.infinite(x)])
       i.lo <- which(x == lo)
-      lo.newkstar <- trt.code[contrs[i.lo, contrs[i.lo, ] != kstar]]
+      lo.newkstar <- trt.code[sort(replace(kstar,
+                                           kstar == contrs[i.lo, contrs[i.lo, ] %in% kstar],
+                                           contrs[i.lo, !contrs[i.lo, ] %in% kstar]))]
     }
   } else if (mcid == TRUE) {
     # Using MCID decision rule

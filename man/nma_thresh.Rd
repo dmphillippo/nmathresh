@@ -17,7 +17,8 @@ nma_thresh(
   trt.code = NULL,
   trt.sub = NULL,
   mcid = 0,
-  mcid.type = "decision"
+  mcid.type = "decision",
+  best.n = 1
 )
 }
 \arguments{
@@ -62,6 +63,10 @@ decision rule.}
 MCID (see details). Otherwise \code{'change'}, use the maximum efficacy
 rule, but only consider changing the decision when the alternative
 treatment becomes more effective than the base case by \code{mcid} or more.}
+
+\item{best.n}{Derive thresholds for a decision to take the best \eqn{n}
+treatments. Defaults to 1, thresholds for the single best treatment. Cannot
+be used with \code{trt.rank} or \code{mcid}.}
 }
 \value{
 An object of class \code{thresh}.
@@ -137,6 +142,9 @@ This function provides bias-adjustment threshold analysis for both
   When \code{mcid.type = 'change'}, the maximal efficacy rule is used, but
   thresholds are found for when a new treatment is better than the base-case
   optimal by at least \code{mcid}.
+
+  When \code{best.n} is greater than 1, the decision rule is to recommend the
+  top \eqn{n} treatments.
 }
 
 \examples{
