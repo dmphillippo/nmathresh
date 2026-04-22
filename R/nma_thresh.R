@@ -443,7 +443,8 @@ nma_thresh <- function(mean.dk, lhood, post,
            trt.code = trt.code,
            trt.sub = trt.sub,
            mcid = mcid,
-           mcid.type = mcid.type
+           mcid.type = mcid.type,
+           best.n = best.n
            )
          ),
     class="thresh")
